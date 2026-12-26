@@ -673,3 +673,19 @@ test('live catalog excludes wanx image models (wanx2.1 must not leak into chat c
   assert.equal(ids.includes('wanx2.1-t2i-turbo'),false,'wanx 图像模型不得进入对话目录（旧实现混入）');
   assert.equal(ids.includes('qwen3.8-flash'),true,'正常对话模型保留');
 });
+
+test('manifest accepts the running DSH release and its LLM/credentials peer ranges', async () => {
+  const { createRequire } = await import('node:module');
+  const { fileURLToPath } = await import('node:url');
+  const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
+  const llmDir = path.dirname(path.dirname(fileURLToPath(import.meta.resolve('@deepseek-ai/dsh-llm'))));
+  const runtimeVersion = JSON.parse(readFileSync(path.join(llmDir, 'package.json'), 'utf8')).version;
+  const semver = createRequire(path.join(llmDir, 'package.json'))('semver');
+
+  assert.equal(semver.satisfies(runtimeVersion, pkg.engines.dsh), true,
+    `engines.dsh ${pkg.engines.dsh} 必须接受当前运行时 ${runtimeVersion}`);
+  assert.equal(semver.satisfies(runtimeVersion, pkg.peerDependencies['@deepseek-ai/dsh-llm']), true,
+    'dsh-llm peer 范围必须接受当前运行时');
+  assert.equal(semver.satisfies(runtimeVersion, pkg.peerDependencies['@deepseek-ai/dsh-credentials']), true,
+    'dsh-credentials peer 范围必须接受当前运行时');
+});
